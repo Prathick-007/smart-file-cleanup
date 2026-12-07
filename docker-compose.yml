@@ -1,0 +1,55 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: smartcleanup_postgres
+    restart: always
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-cleanup_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-SuperSecretPgPass2026!}
+      POSTGRES_DB: ${POSTGRES_DB:-smart_cleanup_db}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-cleanup_admin} -d ${POSTGRES_DB:-smart_cleanup_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: smartcleanup_backend
+    restart: always
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-cleanup_admin}:${POSTGRES_PASSWORD:-SuperSecretPgPass2026!}@db:5432/${POSTGRES_DB:-smart_cleanup_db}
+      SECRET_KEY: ${SECRET_KEY:-super-secret-jwt-key-for-smart-file-cleanup-2026}
+      QUARANTINE_DIR: /app/quarantine_vault
+      DEFAULT_ADMIN_EMAIL: ${DEFAULT_ADMIN_EMAIL:-admin@smartcleanup.pro}
+      DEFAULT_ADMIN_PASSWORD: ${DEFAULT_ADMIN_PASSWORD:-AdminPass123!}
+    volumes:
+      - quarantine_vault:/app/quarantine_vault
+    ports:
+      - "8000:8000"
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: smartcleanup_frontend
+    restart: always
+    depends_on:
+      - backend
+    ports:
+      - "80:80"
+
+volumes:
+  postgres_data:
+  quarantine_vault:
