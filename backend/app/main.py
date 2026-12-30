@@ -2,6 +2,7 @@ import os
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import RedirectResponse
 from sqlalchemy import text
 from app.config import settings
 from app.database import engine, Base, SessionLocal
@@ -64,6 +65,12 @@ app.include_router(files.router)
 app.include_router(quarantine.router)
 app.include_router(reports.router)
 app.include_router(upload.router)
+
+
+@app.get("/", include_in_schema=False)
+def root_redirect():
+    frontend_target = f"{settings.FRONTEND_URL.rstrip('/')}/" if settings.FRONTEND_URL else "https://smart-file-cleanup.vercel.app/"
+    return RedirectResponse(url=frontend_target, status_code=302)
 
 
 @app.get("/health")

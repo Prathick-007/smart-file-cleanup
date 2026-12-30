@@ -5,6 +5,12 @@ from app.config import settings
 
 client = TestClient(app)
 
+def test_root_redirects_to_frontend():
+    res = client.get("/", follow_redirects=False)
+    assert res.status_code == 302
+    assert res.headers["location"] == "https://smart-file-cleanup.vercel.app/"
+
+
 def test_health_endpoint():
     res = client.get("/health")
     assert res.status_code == 200
