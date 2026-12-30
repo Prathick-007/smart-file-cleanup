@@ -1,6 +1,9 @@
-const rawApiBase = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '');
+const DEFAULT_PROD_API_ORIGIN = 'https://smart-file-cleanup-5owz.onrender.com';
 
-// Uses env var in production (e.g. https://your-backend.onrender.com/api/v1)
+const configuredApi = (import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '');
+const rawApiBase = configuredApi || (import.meta.env.PROD ? DEFAULT_PROD_API_ORIGIN : '');
+
+// Uses VITE_API_BASE_URL when set, defaults to the deployed Render backend in production builds,
 // and falls back to relative '/api/v1' locally via Vite's dev proxy.
 export const API_BASE_URL = rawApiBase
   ? rawApiBase.endsWith('/api/v1')

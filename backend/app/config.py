@@ -61,8 +61,14 @@ class Settings(BaseSettings):
     DEFAULT_RESTORE_WINDOW_DAYS: int = 30
 
     # Production CORS (comma-separated URLs or JSON list)
-    FRONTEND_URL: str = ""
-    CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000,http://127.0.0.1:3000"
+    FRONTEND_URL: str = "https://smart-file-cleanup.vercel.app"
+    CORS_ORIGINS: str = (
+        "https://smart-file-cleanup.vercel.app,"
+        "http://localhost:5173,"
+        "http://127.0.0.1:5173,"
+        "http://localhost:3000,"
+        "http://127.0.0.1:3000"
+    )
 
     # Optional initial admin seed (leave empty to register first admin via UI)
     DEFAULT_ADMIN_EMAIL: str = ""

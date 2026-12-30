@@ -27,9 +27,9 @@ services:
       - key: QUARANTINE_DIR
         value: /var/data/smart-cleanup/quarantine
       - key: FRONTEND_URL
-        sync: false
+        value: https://smart-file-cleanup.vercel.app
       - key: CORS_ORIGINS
-        sync: false
+        value: https://smart-file-cleanup.vercel.app
       - key: DEFAULT_ADMIN_EMAIL
         sync: false
       - key: DEFAULT_ADMIN_PASSWORD
