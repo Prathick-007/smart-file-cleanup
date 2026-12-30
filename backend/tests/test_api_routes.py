@@ -8,7 +8,10 @@ client = TestClient(app)
 def test_health_endpoint():
     res = client.get("/health")
     assert res.status_code == 200
-    assert res.json()["status"] == "healthy"
+    body = res.json()
+    assert body["status"] == "healthy"
+    assert body["database"] == "connected"
+    assert body["storage_ready"] is True
 
 def test_auth_login_and_me():
     # Login as default seeded admin

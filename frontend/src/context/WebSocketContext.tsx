@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useState, useRef } from 'react';
+import { getWebSocketUrl } from '../config/env';
 
 export interface ToastNotification {
   id: string;
@@ -58,9 +59,7 @@ export const WebSocketProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     let reconnectTimeout: any;
 
     const connect = () => {
-      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      const host = window.location.host;
-      const wsUrl = `${protocol}//${host}/ws/live`;
+      const wsUrl = getWebSocketUrl();
 
       try {
         ws = new WebSocket(wsUrl);

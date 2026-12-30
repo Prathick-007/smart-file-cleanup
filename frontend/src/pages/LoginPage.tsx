@@ -4,7 +4,7 @@ import { Layers, Shield, User, Lock, Mail, ArrowRight, CheckCircle2, AlertCircle
 import { Role } from '../types';
 
 export const LoginPage: React.FC = () => {
-  const { login, register, switchDemoAccount } = useAuth();
+  const { login, register, switchDemoAccount, demoEnabled } = useAuth();
   const [isRegister, setIsRegister] = useState(false);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -58,7 +58,8 @@ export const LoginPage: React.FC = () => {
           <p className="text-xs text-slate-400">Enterprise Cloud Duplicate Detector & Storage Intelligence</p>
         </div>
 
-        {/* Demo Fast Login Pills */}
+        {/* Demo Fast Login Pills (shown only when VITE_DEMO_* env vars are configured) */}
+        {demoEnabled && (
         <div className="p-3 bg-slate-950/70 border border-slate-800 rounded-xl space-y-2">
           <div className="text-[10px] uppercase font-bold text-slate-400 tracking-wider text-center">
             ⚡ Quick 1-Click Persona Sign-In:
@@ -87,6 +88,7 @@ export const LoginPage: React.FC = () => {
             </button>
           </div>
         </div>
+        )}
 
         {/* Tab switch */}
         <div className="flex bg-slate-950 p-1 rounded-xl border border-slate-800 text-xs">

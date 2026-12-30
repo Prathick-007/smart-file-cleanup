@@ -1,4 +1,6 @@
-const BASE_URL = '/api/v1';
+import { API_BASE_URL } from '../config/env';
+
+const BASE_URL = API_BASE_URL;
 
 export class ApiService {
   private static getToken(): string | null {
@@ -191,6 +193,40 @@ export class ApiService {
 
   static getUsersReport() {
     return this.request<any[]>('/reports/users');
+  }
+
+  static async downloadReport(format: 'csv' | 'excel' | 'pdf', reportType: string = 'duplicates') {
+    const endpointMap: Record<string, string> = {
+      csv: `/reports/export/csv?report_type=${encodeURIComponent(reportType)}`,
+      excel: `/reports/export/excel?report_type=${encodeURIComponent(reportType)}`,
+      pdf: `/reports/export/pdf`,
+    };
+    const extMap: Record<string, string> = {
+      csv: 'csv',
+      excel: 'xlsx',
+      pdf: 'pdf',
+    };
+
+    const token = this.getToken();
+    const headers: Record<string, string> = {};
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+
+    const response = await fetch(`${BASE_URL}${endpointMap[format]}`, { headers });
+    if (!response.ok) {
+      throw new Error(`Failed to export ${format.toUpperCase()} report`);
+    }
+
+    const blob = await response.blob();
+    const blobUrl = window.URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = blobUrl;
+    link.download = `smart_cleanup_${format === 'pdf' ? 'storage' : reportType}_report.${extMap[format]}`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(blobUrl);
   }
 
   // Upload user files directly (supports files & folders via webkitRelativePath)

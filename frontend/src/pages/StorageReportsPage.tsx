@@ -23,15 +23,16 @@ export const StorageReportsPage: React.FC = () => {
     fetchReport();
   }, []);
 
-  const triggerExport = (format: 'csv' | 'excel' | 'pdf', type: string = 'duplicates') => {
-    const urls: Record<string, string> = {
-      csv: `/api/v1/reports/export/csv?report_type=${type}`,
-      excel: `/api/v1/reports/export/excel?report_type=${type}`,
-      pdf: `/api/v1/reports/export/pdf`
-    };
-    window.open(urls[format], '_blank');
-    setDownloadSuccess(`Exporting ${format.toUpperCase()} report...`);
-    setTimeout(() => setDownloadSuccess(null), 3000);
+  const triggerExport = async (format: 'csv' | 'excel' | 'pdf', type: string = 'duplicates') => {
+    try {
+      setDownloadSuccess(`Exporting ${format.toUpperCase()} report...`);
+      await ApiService.downloadReport(format, type);
+      setDownloadSuccess(`${format.toUpperCase()} report downloaded.`);
+    } catch (err: any) {
+      setDownloadSuccess(err.message || `Failed to export ${format.toUpperCase()} report.`);
+    } finally {
+      setTimeout(() => setDownloadSuccess(null), 3000);
+    }
   };
 
   return (

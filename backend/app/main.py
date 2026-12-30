@@ -1,7 +1,8 @@
 import os
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, Depends
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import text
 from app.config import settings
 from app.database import engine, Base, SessionLocal
 from app.seed import seed_database_defaults
@@ -9,9 +10,14 @@ from app.seed import seed_database_defaults
 # Import routers
 from app.routers import auth, scan, dashboard, duplicates, files, quarantine, reports, agent_sync, ws, upload
 
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Startup: Ensure database tables are created and seeded
+    # Ensure persistent upload and quarantine directories exist on startup
+    os.makedirs(settings.UPLOAD_DIR, exist_ok=True)
+    os.makedirs(settings.QUARANTINE_DIR, exist_ok=True)
+
+    # Ensure database tables are created and optionally seed initial admin from env
     Base.metadata.create_all(bind=engine)
     db = SessionLocal()
     try:
@@ -19,7 +25,7 @@ async def lifespan(app: FastAPI):
     finally:
         db.close()
     yield
-    # Shutdown logic if needed
+
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
@@ -28,13 +34,13 @@ app = FastAPI(
     lifespan=lifespan
 )
 
-# CORS Configuration
+# Production CORS Configuration (driven by CORS_ORIGINS and FRONTEND_URL env vars)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=settings.cors_origins_list,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "Accept"],
 )
 
 # Include routers under /api/v1
@@ -47,9 +53,9 @@ app.include_router(quarantine.router, prefix=settings.API_V1_STR)
 app.include_router(reports.router, prefix=settings.API_V1_STR)
 app.include_router(agent_sync.router, prefix=settings.API_V1_STR)
 app.include_router(upload.router, prefix=settings.API_V1_STR)
-app.include_router(ws.router) # /ws/live
+app.include_router(ws.router)  # /ws/live
 
-# Also include directly at root to satisfy prompt exact endpoints like POST /auth/login
+# Also include directly at root to satisfy exact endpoints like POST /auth/login
 app.include_router(auth.router)
 app.include_router(scan.router)
 app.include_router(dashboard.router)
@@ -59,16 +65,30 @@ app.include_router(quarantine.router)
 app.include_router(reports.router)
 app.include_router(upload.router)
 
+
 @app.get("/health")
 @app.get(f"{settings.API_V1_STR}/health")
 def health_check():
+    db_status = "connected"
+    try:
+        with engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+    except Exception:
+        db_status = "disconnected"
+
     return {
-        "status": "healthy",
+        "status": "healthy" if db_status == "connected" else "degraded",
         "service": settings.PROJECT_NAME,
         "version": settings.VERSION,
-        "engine": "active"
+        "environment": settings.ENVIRONMENT,
+        "database": db_status,
+        "database_dialect": engine.dialect.name,
+        "storage_ready": os.path.isdir(settings.UPLOAD_DIR) and os.path.isdir(settings.QUARANTINE_DIR),
+        "engine": "active",
     }
+
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run("app.main:app", host="0.0.0.0", port=8000, reload=True)
+    port = int(os.getenv("PORT", "8000"))
+    uvicorn.run("app.main:app", host="0.0.0.0", port=port, reload=not settings.is_production)

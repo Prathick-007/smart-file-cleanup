@@ -19,7 +19,7 @@ interface HeaderProps {
 }
 
 export const Header: React.FC<HeaderProps> = ({ onRefresh, isRefreshing }) => {
-  const { user, logout, switchDemoAccount } = useAuth();
+  const { user, logout, switchDemoAccount, demoEnabled } = useAuth();
   const { isConnected, scanProgress, notifications } = useWebSocket();
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [showNotifMenu, setShowNotifMenu] = useState(false);
@@ -138,39 +138,43 @@ export const Header: React.FC<HeaderProps> = ({ onRefresh, isRefreshing }) => {
                 </div>
               </div>
 
-              {/* Quick Demo Switcher */}
-              <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                Switch Demo Persona:
-              </div>
-              <div className="space-y-1 mb-2">
-                <button
-                  onClick={() => { switchDemoAccount('administrator'); setShowUserMenu(false); }}
-                  className={`w-full text-left px-2 py-1.5 rounded flex items-center justify-between hover:bg-slate-800 ${
-                    user?.role === 'administrator' ? 'text-sky-400 font-bold bg-slate-800/60' : 'text-slate-300'
-                  }`}
-                >
-                  <span>Enterprise Administrator</span>
-                  <Shield className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  onClick={() => { switchDemoAccount('manager'); setShowUserMenu(false); }}
-                  className={`w-full text-left px-2 py-1.5 rounded flex items-center justify-between hover:bg-slate-800 ${
-                    user?.role === 'manager' ? 'text-sky-400 font-bold bg-slate-800/60' : 'text-slate-300'
-                  }`}
-                >
-                  <span>Storage Operations Manager</span>
-                  <User className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  onClick={() => { switchDemoAccount('user'); setShowUserMenu(false); }}
-                  className={`w-full text-left px-2 py-1.5 rounded flex items-center justify-between hover:bg-slate-800 ${
-                    user?.role === 'user' ? 'text-sky-400 font-bold bg-slate-800/60' : 'text-slate-300'
-                  }`}
-                >
-                  <span>Regular User (Alex)</span>
-                  <User className="w-3.5 h-3.5" />
-                </button>
-              </div>
+              {/* Quick Demo Switcher (only shown when VITE_DEMO_* env vars are configured) */}
+              {demoEnabled && (
+                <>
+                  <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                    Switch Demo Persona:
+                  </div>
+                  <div className="space-y-1 mb-2">
+                    <button
+                      onClick={() => { switchDemoAccount('administrator'); setShowUserMenu(false); }}
+                      className={`w-full text-left px-2 py-1.5 rounded flex items-center justify-between hover:bg-slate-800 ${
+                        user?.role === 'administrator' ? 'text-sky-400 font-bold bg-slate-800/60' : 'text-slate-300'
+                      }`}
+                    >
+                      <span>Enterprise Administrator</span>
+                      <Shield className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      onClick={() => { switchDemoAccount('manager'); setShowUserMenu(false); }}
+                      className={`w-full text-left px-2 py-1.5 rounded flex items-center justify-between hover:bg-slate-800 ${
+                        user?.role === 'manager' ? 'text-sky-400 font-bold bg-slate-800/60' : 'text-slate-300'
+                      }`}
+                    >
+                      <span>Storage Operations Manager</span>
+                      <User className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      onClick={() => { switchDemoAccount('user'); setShowUserMenu(false); }}
+                      className={`w-full text-left px-2 py-1.5 rounded flex items-center justify-between hover:bg-slate-800 ${
+                        user?.role === 'user' ? 'text-sky-400 font-bold bg-slate-800/60' : 'text-slate-300'
+                      }`}
+                    >
+                      <span>Regular User (Alex)</span>
+                      <User className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </>
+              )}
 
               <div className="pt-2 border-t border-slate-800">
                 <button

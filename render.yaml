@@ -1,0 +1,42 @@
+services:
+  - type: web
+    name: smart-file-cleanup-backend
+    runtime: python
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    plan: starter
+    disk:
+      name: smart-cleanup-storage
+      mountPath: /var/data/smart-cleanup
+      sizeGB: 10
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: DATABASE_URL
+        fromDatabase:
+          name: smart-file-cleanup-db
+          property: connectionString
+      - key: SECRET_KEY
+        generateValue: true
+      - key: UPLOAD_DIR
+        value: /var/data/smart-cleanup/uploads
+      - key: QUARANTINE_DIR
+        value: /var/data/smart-cleanup/quarantine
+      - key: FRONTEND_URL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: DEFAULT_ADMIN_EMAIL
+        sync: false
+      - key: DEFAULT_ADMIN_PASSWORD
+        sync: false
+
+databases:
+  - name: smart-file-cleanup-db
+    databaseName: smart_cleanup_db
+    user: cleanup_admin
+    plan: free

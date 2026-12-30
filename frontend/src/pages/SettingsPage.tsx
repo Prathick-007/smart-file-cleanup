@@ -3,12 +3,12 @@ import { Settings as SettingsIcon, Shield, Bell, HardDrive, Key, Save, CheckCirc
 import { useAuth } from '../context/AuthContext';
 
 export const SettingsPage: React.FC = () => {
-  const { user } = useAuth();
+  const { user, token } = useAuth();
   const [retentionDays, setRetentionDays] = useState<number>(30);
   const [defaultHashAlgo, setDefaultHashAlgo] = useState<string>('SHA-256');
   const [autoQuarantineEmpty, setAutoQuarantineEmpty] = useState<boolean>(false);
   const [notifyOnDuplicates, setNotifyOnDuplicates] = useState<boolean>(true);
-  const [desktopToken] = useState<string>('sfc_agent_live_9f82bc7190d4218a');
+  const desktopToken = token || 'Sign in to view your active pairing token';
   const [saved, setSaved] = useState<boolean>(false);
 
   const handleSave = (e: React.FormEvent) => {

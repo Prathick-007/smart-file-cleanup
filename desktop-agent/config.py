@@ -3,8 +3,8 @@ from pathlib import Path
 
 class AgentConfig:
     BACKEND_URL: str = os.getenv("BACKEND_URL", "http://localhost:8000/api/v1")
-    AGENT_EMAIL: str = os.getenv("AGENT_EMAIL", "admin@smartcleanup.pro")
-    AGENT_PASSWORD: str = os.getenv("AGENT_PASSWORD", "AdminPass123!")
+    AGENT_EMAIL: str = os.getenv("AGENT_EMAIL", "")
+    AGENT_PASSWORD: str = os.getenv("AGENT_PASSWORD", "")
     
     # Folders to monitor continuously
     DEFAULT_WATCH_DIR: str = os.getenv("WATCH_DIR", str(Path.home() / "Documents"))

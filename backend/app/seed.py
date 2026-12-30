@@ -1,6 +1,5 @@
 import os
 import shutil
-import datetime
 from sqlalchemy.orm import Session
 from app.config import settings
 from app.models.user import User
@@ -11,50 +10,45 @@ from app.models.quarantine import QuarantineItem
 from app.models.audit_log import AuditLog
 from app.services.auth_service import get_password_hash
 
+
 def seed_database_defaults(db: Session, seed_sample_files: bool = False):
     """
-    Initializes user accounts for authentication.
-    Does NOT seed static/mock files by default so the workspace starts clean
-    for the user's own uploaded and scanned files.
+    Optionally provisions an initial administrator account ONLY when
+    DEFAULT_ADMIN_EMAIL and DEFAULT_ADMIN_PASSWORD are provided via environment variables.
+    No passwords are hardcoded and no static/mock files are ever seeded.
+    The first user registered via /auth/register automatically receives the administrator role.
     """
     if db.query(User).count() > 0:
         return
 
-    print("Provisioning authenticated tenant user accounts...")
+    admin_email = settings.DEFAULT_ADMIN_EMAIL.strip().lower()
+    admin_password = settings.DEFAULT_ADMIN_PASSWORD
 
+    if not admin_email or not admin_password:
+        print("No DEFAULT_ADMIN_EMAIL / DEFAULT_ADMIN_PASSWORD set. Register the first admin account via the UI.")
+        return
+
+    print(f"Provisioning initial administrator account: {admin_email}")
     admin_user = User(
-        name="Enterprise Admin",
-        email="admin@smartcleanup.pro",
-        password_hash=get_password_hash("AdminPass123!"),
+        name=settings.DEFAULT_ADMIN_NAME or "Enterprise Admin",
+        email=admin_email,
+        password_hash=get_password_hash(admin_password),
         role="administrator",
-        storage_limit_bytes=500 * 1024 * 1024 * 1024
+        storage_limit_bytes=500 * 1024 * 1024 * 1024,
     )
-    manager_user = User(
-        name="Sarah Connor (Storage Ops)",
-        email="manager@smartcleanup.pro",
-        password_hash=get_password_hash("ManagerPass123!"),
-        role="manager",
-        storage_limit_bytes=250 * 1024 * 1024 * 1024
-    )
-    regular_user = User(
-        name="Alex Rivera",
-        email="alex@smartcleanup.pro",
-        password_hash=get_password_hash("UserPass123!"),
-        role="user",
-        storage_limit_bytes=100 * 1024 * 1024 * 1024
-    )
-
-    db.add_all([admin_user, manager_user, regular_user])
+    db.add(admin_user)
     db.commit()
+    db.refresh(admin_user)
 
     db.add(AuditLog(
         user_id=admin_user.id,
         user_email=admin_user.email,
         action="SYSTEM_INIT",
-        details="Clean storage platform initialized. Ready for user file uploads."
+        details="Clean storage platform initialized. Ready for user file uploads.",
     ))
     db.commit()
-    print("User provisioning complete. No static files seeded.")
+    print("Initial administrator provisioned. No static files seeded.")
+
 
 def clear_all_storage_data(db: Session) -> dict:
     """Purges all files, duplicate groups, scans, and quarantine items for a clean slate."""
@@ -64,25 +58,24 @@ def clear_all_storage_data(db: Session) -> dict:
     scans_deleted = db.query(ScanJob).delete()
     db.commit()
 
-    # Clear disk upload directories if exist
-    if os.path.exists(settings.UPLOAD_DIR):
-        try:
-            shutil.rmtree(settings.UPLOAD_DIR)
-            os.makedirs(settings.UPLOAD_DIR, exist_ok=True)
-        except Exception:
-            pass
-
-    if os.path.exists(settings.QUARANTINE_DIR):
-        try:
-            shutil.rmtree(settings.QUARANTINE_DIR)
-            os.makedirs(settings.QUARANTINE_DIR, exist_ok=True)
-        except Exception:
-            pass
+    # Clear disk upload and quarantine directories if present
+    for target_dir in (settings.UPLOAD_DIR, settings.QUARANTINE_DIR):
+        if os.path.exists(target_dir):
+            try:
+                for entry in os.listdir(target_dir):
+                    full_path = os.path.join(target_dir, entry)
+                    if os.path.isdir(full_path):
+                        shutil.rmtree(full_path)
+                    else:
+                        os.remove(full_path)
+            except Exception:
+                pass
+        os.makedirs(target_dir, exist_ok=True)
 
     return {
         "files_removed": files_deleted,
         "duplicate_groups_removed": dups_deleted,
         "quarantine_items_removed": quarantine_deleted,
         "scans_removed": scans_deleted,
-        "message": "All static and demo files purged. Storage is clean."
+        "message": "All files purged. Storage is clean.",
     }
