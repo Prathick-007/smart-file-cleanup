@@ -6,10 +6,16 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 def _normalize_database_url(url: str) -> str:
-    """SQLAlchemy 2.x requires 'postgresql://' instead of legacy 'postgres://'."""
-    if url.startswith("postgres://"):
-        return url.replace("postgres://", "postgresql://", 1)
-    return url
+    """
+    Normalize PostgreSQL URLs to SQLAlchemy's explicit psycopg (v3) driver format
+    while preserving SSL/security query parameters (e.g. sslmode=require for Neon).
+    """
+    cleaned = (url or "").strip()
+    if cleaned.startswith("postgres://"):
+        return cleaned.replace("postgres://", "postgresql+psycopg://", 1)
+    if cleaned.startswith("postgresql://"):
+        return cleaned.replace("postgresql://", "postgresql+psycopg://", 1)
+    return cleaned
 
 
 def _parse_origins(raw: str, frontend_url: str = "") -> List[str]:
